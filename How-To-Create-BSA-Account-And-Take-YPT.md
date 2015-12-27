@@ -1,5 +1,7 @@
 Those who are new to the Scouting program or are new to the Scouting program need to create a new YPT account before taking training and recording that they took said training.
 
+Navigate to http://www.scouting.org/Training/YouthProtection.aspx.  Then click on https://my.scouting.org/.
+
 Click on the `Create Account` button.
 
 ![20151227-bsa-ypt-new-users-001](https://cloud.githubusercontent.com/assets/218810/12011390/a427810e-ac7f-11e5-9d67-e1daed9a27db.png)
