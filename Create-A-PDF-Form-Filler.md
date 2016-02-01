@@ -42,6 +42,9 @@ We'll start simple; only one PDF document can be loaded at a time.  This should 
 19. the user can create a new session, upload their PDF document and data file and generate PDF documents from that
 20. the name of the export file should use the name of the provided PDF file along with the `dat` suffix
 
+Design
+------
+
 Start new session; upload PDF
 
 ![20160130-create-a-pdf-form-filler-005](https://cloud.githubusercontent.com/assets/218810/12698027/18622fb0-c747-11e5-89e3-7212b0c06c00.jpeg)
@@ -52,17 +55,17 @@ Start creating fields and signatures.  Create new field and click and drag to PD
 
 Edit properties for a given form field; each time a property is changed, it is automatically updated.  From the field properties dialog, one can also remove a form field or clone it.
 
-When field is selected, it's color is changed to so indicate.  In addition to clicking on the cog to access properties and actions for the form field, one should be able to use many of the common key shortcuts to manipulate form field properites such as resizing and repositioning.
+When field is selected, it's color is changed to so indicate.  
 
-Option Key + Mouse Click/Drag edge should use "mirroring".  As I move the right edge to the right, the left edge should move to the left at the same time, the anchor point being the horizontal midpoint of the form field.  Option Key + Mouse Click/Drag corner should resize the form field uniformly from all sides, again, anchored from the center.
+In addition to clicking on the cog to access properties and actions for the form field, one should be able to use many of the common key shortcuts to manipulate form field properites such as resizing and repositioning.
 
-Shift Key + Mouse Click/Drag edge resizes the form field uniformly from all sides, anchored from the edge farthest from the drag handle.  Shift Key + Mouse Click/Drag corner should resize the form field uniformly from all sides, anchored from the most opposite corner.
+### Common Key Shortcuts
 
-Mouse Click/Drag edge alone (without key modifiers) uniformly resizes the two perpendicular edges.  Mouse Click/Drag corner alone resizes all sides, but not uniformly.
-
-Cmd-C, Cmd-V should clone the form field; it should paste at the location of the mouse pointer.  The Delete key should remove the form field.  Cmd-Z should undo up to the last 5 actions.  Cmd-Shift-Z should redo up to the next 5 actions.
-
-Option Key + Mouse Click/Drag body should clone the form field.
+* Option Key + Mouse Click/Drag edge should use "mirroring".  As I move the right edge to the right, the left edge should move to the left at the same time, the anchor point being the horizontal midpoint of the form field.  Option Key + Mouse Click/Drag corner should resize the form field uniformly from all sides, again, anchored from the center.
+* Shift Key + Mouse Click/Drag edge resizes the form field uniformly from all sides, anchored from the edge farthest from the drag handle.  Shift Key + Mouse Click/Drag corner should resize the form field uniformly from all sides, anchored from the most opposite corner.
+* Mouse Click/Drag edge alone (without key modifiers) uniformly resizes the two perpendicular edges.  Mouse Click/Drag corner alone resizes all sides, but not uniformly.
+* Cmd-C, Cmd-V should clone the form field; it should paste at the location of the mouse pointer.  The Delete key should remove the form field.  Cmd-Z should undo up to the last 5 actions.  Cmd-Shift-Z should redo up to the next 5 actions.
+* Option Key + Mouse Click/Drag body should clone the form field.
 
 ![20160130-create-a-pdf-form-filler-003](https://cloud.githubusercontent.com/assets/218810/12698028/186537b4-c747-11e5-9453-0fa1b06fd1c3.jpeg)
 
@@ -73,3 +76,50 @@ Managing signatures should be similar to form field actions.
 Adding a new signature opens an additional dialog which is closed once submitted.
 
 ![20160130-create-a-pdf-form-filler-006](https://cloud.githubusercontent.com/assets/218810/12698026/18618fb0-c747-11e5-8493-d11fae942d68.jpeg)
+
+Form Field and Signature Browsers
+---------------------------------
+
+![pdf-filler-screen-shots 001](https://cloud.githubusercontent.com/assets/218810/12698850/03086a06-c75d-11e5-8cc2-942bbec1ce97.jpeg)
+
+![pdf-filler-screen-shots 003](https://cloud.githubusercontent.com/assets/218810/12698851/031e26c0-c75d-11e5-9e75-9fd62207d2e5.jpeg)
+
+Interacting with the PDF Canvas
+-------------------------------
+
+A user may Mouse Click/Drag in some region on the canvas where there is not already a form field or signature to define a new form field.  If Mouse Click by itself will create a form field with the default width and height values at the position of the initial mouse click.
+
+Once the mouse is released, the properties dialog for the new form field should open close to where the mouse release event took place.  Also, the form field or signature element should be highlighted to indicate it is the target for the properties being edited.
+
+A Mouse Click/Drag on an existing form field or signature will move the element to another location.  Canvas block elements can overlap one another, although doing so may make it more difficult to interact with (due to one being underneath the other).
+
+A Shift + Mouse Click/Drag can be used to select multiple canvas elements.  From there, Mouse Click/Drag on one of the selected canvas elements will move all selected canvas elements at the same time, retaining the positions between each.
+
+A Shift + Mouse Click/Release can be used to select/deselect multiple canvas elements one at a time.
+
+A Shift + Mouse Click/Drag will deselect any canvas elements that were already selected prior to the initial mouse click while at the same time selecting canvas elements that were not already selected.
+
+See also "Common Key Shortcuts"
+
+Types of Available Canvas Elements
+----------------------------------
+
+1. text field (font size determined from height of element; kerning determined once maxlength is defined)
+2. text area (free form; include line spacing)
+3. circle checkboxes (true, false, undefined)
+4. signatures (images, really; probably want to use an image with a transparent background)
+
+Data Persistence
+----------------
+
+In this version, we will allow one PDF document to be saved (up to 25 pages, standard 8.5x11) for each registered user.  Authentication will be done via standard username/password (I'd like to expand that to Oauth2 with Facebook and Google+); new accounts will need to be confirmed.
+
+A PdfDocument has many pages and has one form field data record.  The form field data record is a JSON array serialized as a string. [Yajl Ffi](https://github.com/dgraham/yajl-ffi) will be used before generating the pdfs to parse object graphs for each JSON record.  The keys should match identically the names of the canvas elements which will pull the values directly from the in-memory object graph specified by the desired array index.
+
+The same form field model can be referenced througout the pdf document using different canvas elements linked to the same form field.
+
+![pdf-filler-screen-shots 001](https://cloud.githubusercontent.com/assets/218810/12720305/fec4128a-c8ae-11e5-8301-1703d3f0774d.jpeg)
+
+When a user creates a new pdf document, a record will be created and associated with the user.  A job will fire off to export each page from the pdf document as an image; use imagemagick to accomplish this.  Create and store a page record for each image.  Each page is associated with many canvas elements, each being either a form field or a signature.  Use [Cloudinary](http://cloudinary.com/) to store image files and [Carrierwave](https://github.com/carrierwaveuploader/carrierwave) to access images (pdf pages and signatures).
+
+To perform the task of filling in the pdf form fields, use [PDFtk](https://www.pdflabs.com/docs/pdftk-cli-examples/).  If you are hosting on [Heroku](https://www.heroku.com/), you will need to either [creating your own build-back for PDFtk](https://discussion.heroku.com/t/including-pdftk-in-my-buildpack/665/2) or using [Millie's precompiled pdftk](http://stackoverflow.com/questions/13545937/how-to-add-pdftk-to-heroku-cedar-app).  The PDFtk tool will be used when generating pdfs.  Pdf documents will be generated from the original pdf, *not the images*.
